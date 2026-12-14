@@ -1,11 +1,11 @@
 package domain
 
 import (
-	"fmt"
-	"time"
-	"strings"
-	"slices"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
 )
 
 // Define valid sectors
@@ -49,19 +49,19 @@ func (s StockSector) IsValid() bool {
 	return slices.Contains(validSectors, s)
 }
 
-// Stock struct
+// Stock represents a single entry of stocks.json
 type Stock struct {
-	ID            int8
-	Name          string
-	Code          string
-	Price         float32
-	Currency      string
-	Exchange      string
-	Sector        StockSector
-	PreviousClose int8
-	Change        float32
-	ChangePercent float32
-	LastUpdated   time.Time
+	ID            int         `json:"id"`
+	Name          string      `json:"name"`
+	Code          string      `json:"code"`
+	Price         float64     `json:"price"`
+	Currency      string      `json:"currency"`
+	Exchange      string      `json:"exchange"`
+	Sector        StockSector `json:"sector"`
+	PreviousClose float64     `json:"previousClose"`
+	Change        float64     `json:"change"`
+	ChangePercent float64     `json:"changePercent"`
+	LastUpdated   time.Time   `json:"lastUpdated"`
 }
 
 // small validations (not needed for this case but just to make sure)
@@ -72,4 +72,3 @@ func (s Stock) Validate() error {
 
 	return nil
 }
-
