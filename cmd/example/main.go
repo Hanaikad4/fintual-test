@@ -71,7 +71,7 @@ func main() {
 			fmt.Println("Goodbye!")
 			return
 		default:
-			fmt.Println("Opción no válida")
+			fmt.Println("Invalid option")
 		}
 	}
 }
