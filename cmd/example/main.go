@@ -46,6 +46,8 @@ func main() {
 		fmt.Println("6 | q) Exit")
 		fmt.Print("Choose an option: ")
 
+		// could separate each case in its own function outside but
+		// 	I don't think it's necessary for this example
 		switch readOption(reader) {
 		case "1":
 			stockID := readStockID(reader, "Stock ID: ")
@@ -91,7 +93,14 @@ func main() {
 
 			printStock(stock)
 		case "5":
-			// funtion to find portfolio allocation
+			if len(portfolio.Holdings) == 0 {
+				fmt.Println("Your portfolio is empty")
+				break
+			}
+
+			for _, a := range portfolio.Allocation() {
+				fmt.Printf("%s: %.2f%%\n", a.Stock.Name, a.Percent)
+			}
 		case "6", "q":
 			fmt.Println("Goodbye!")
 			return
