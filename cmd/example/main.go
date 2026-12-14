@@ -22,14 +22,8 @@ func main() {
 	// 	 or not, I don't want to spend that much time and effort in this
 
 	// start stocks
-	data, err := os.ReadFile("../../stocks.json")
+	stocks, err := loadStocks("../../stocks.json")
 	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	var stocks []domain.Stock
-	if err := json.Unmarshal(data, &stocks); err != nil {
 		fmt.Println(err)
 		return
 	}
@@ -37,76 +31,111 @@ func main() {
 	fmt.Println("A simple CLI thing built for Fintual")
 
 	for {
-		fmt.Println("\n--- Menú ---")
-		fmt.Println("1) Buy stock")
-		fmt.Println("2) See portfolio data")
-		fmt.Println("3) Search stocks")
-		fmt.Println("4) Obtain stock information")
-		fmt.Println("5) Portfolio allocation")
-		fmt.Println("6 | q) Exit")
-		fmt.Print("Choose an option: ")
+		printMenu()
 
-		// could separate each case in its own function outside but
-		// 	I don't think it's necessary for this example
 		switch readOption(reader) {
 		case "1":
-			stockID := readStockID(reader, "Stock ID: ")
-			// search stock
-			stock, err := searchStock(stocks, stockID)
-			if err != nil {
-				fmt.Println(err)
-				break
-			}
-
-			stocksAmount := readStockID(reader, "Amount of stocks: ")
-
-			if err := portfolio.AddStock(stock, stocksAmount); err != nil {
-				fmt.Println(err)
-			}
+			buyStock(reader, stocks, &portfolio)
 		case "2":
 			printPortfolio(portfolio)
 		case "3":
-			fmt.Print("Search by name or code: ")
-			query := readOption(reader)
-			if query == "" {
-				fmt.Println("Write something to search")
-				break
-			}
-
-			results := searchStocksByText(stocks, query)
-			if len(results) == 0 {
-				fmt.Printf("No stocks found for %q\n", query)
-				break
-			}
-
-			for _, s := range results {
-				fmt.Printf("%d) %s (%s) - %.2f %s\n", s.ID, s.Name, s.Code, s.Price, s.Currency)
-			}
+			showSearch(reader, stocks)
 		case "4":
-			stockID := readStockID(reader, "Stock ID: ")
-			// search stock
-			stock, err := searchStock(stocks, stockID)
-			if err != nil {
-				fmt.Println(err)
-				break
-			}
-
-			printStock(stock)
+			showStock(reader, stocks)
 		case "5":
-			if len(portfolio.Holdings) == 0 {
-				fmt.Println("Your portfolio is empty")
-				break
-			}
-
-			for _, a := range portfolio.Allocation() {
-				fmt.Printf("%s: %.2f%%\n", a.Stock.Name, a.Percent)
-			}
+			printAllocation(portfolio)
 		case "6", "q":
 			fmt.Println("Goodbye!")
 			return
 		default:
 			fmt.Println("Invalid option")
 		}
+	}
+}
+
+func loadStocks(path string) ([]domain.Stock, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var stocks []domain.Stock
+	if err := json.Unmarshal(data, &stocks); err != nil {
+		return nil, err
+	}
+	return stocks, nil
+}
+
+func printMenu() {
+	fmt.Println("\n--- Menú ---")
+	fmt.Println("1) Buy stock")
+	fmt.Println("2) See portfolio data")
+	fmt.Println("3) Search stocks")
+	fmt.Println("4) Obtain stock information")
+	fmt.Println("5) Portfolio allocation")
+	fmt.Println("6 | q) Exit")
+	fmt.Print("Choose an option: ")
+}
+
+// option 1
+func buyStock(reader *bufio.Reader, stocks []domain.Stock, portfolio *domain.Portfolio) {
+	stockID := readStockID(reader, "Stock ID: ")
+	// search stock
+	stock, err := searchStock(stocks, stockID)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	stocksAmount := readStockID(reader, "Amount of stocks: ")
+
+	if err := portfolio.AddStock(stock, stocksAmount); err != nil {
+		fmt.Println(err)
+	}
+}
+
+// option 3
+func showSearch(reader *bufio.Reader, stocks []domain.Stock) {
+	fmt.Print("Search by name or code: ")
+	query := readOption(reader)
+	if query == "" {
+		fmt.Println("Write something to search")
+		return
+	}
+
+	results := searchStocksByText(stocks, query)
+	if len(results) == 0 {
+		fmt.Printf("No stocks found for %q\n", query)
+		return
+	}
+
+	for _, s := range results {
+		fmt.Printf("%d) %s (%s) - %.2f %s\n", s.ID, s.Name, s.Code, s.Price, s.Currency)
+	}
+}
+
+// option 4
+func showStock(reader *bufio.Reader, stocks []domain.Stock) {
+	stockID := readStockID(reader, "Stock ID: ")
+	// search stock
+	stock, err := searchStock(stocks, stockID)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	printStock(stock)
+}
+
+// option 5
+func printAllocation(portfolio domain.Portfolio) {
+	if len(portfolio.Holdings) == 0 {
+		fmt.Println("Your portfolio is empty")
+		return
+	}
+
+	for _, a := range portfolio.Allocation() {
+		fmt.Printf("%s: %.2f%%\n", a.Stock.Name, a.Percent)
 	}
 }
 
