@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"slices"
+	"text/tabwriter"
 
 	"encoding/json"
 	"strconv"
@@ -61,7 +62,7 @@ func main() {
 				fmt.Println(err)
 			}
 		case "2":
-			fmt.Println(portfolio)
+			printPortfolio(portfolio)
 		case "3":
 			fmt.Print("Search by name or code: ")
 			query := readOption(reader)
@@ -88,7 +89,7 @@ func main() {
 				break
 			}
 
-			fmt.Println(stock)
+			printStock(stock)
 		case "5":
 			// funtion to find portfolio allocation
 		case "6", "q":
@@ -153,4 +154,37 @@ func searchStocksByText(stocks []domain.Stock, query string) []domain.Stock {
 		}
 	}
 	return results
+}
+
+// portfolio table, for option 2
+func printPortfolio(p domain.Portfolio) {
+	if len(p.Holdings) == 0 {
+		fmt.Println("Your portfolio is empty")
+		return
+	}
+
+	fmt.Printf("\n--- Portfolio %d ---\n", p.ID)
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+	fmt.Fprintln(w, "ID\tCODE\tNAME\tAMOUNT\tPRICE\tVALUE")
+	for _, h := range p.Holdings {
+		s := h.Stock
+		value := float64(h.Amount) * s.Price
+		fmt.Fprintf(w, "%d\t%s\t%s\t%d\t%.2f %s\t%.2f %s\n",
+			s.ID, s.Code, s.Name, h.Amount, s.Price, s.Currency, value, s.Currency)
+	}
+	w.Flush()
+}
+
+// stock details, for option 4
+func printStock(s domain.Stock) {
+	fmt.Printf("\n--- %s (%s) ---\n", s.Name, s.Code)
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
+	fmt.Fprintf(w, "ID:\t%d\n", s.ID)
+	fmt.Fprintf(w, "Exchange:\t%s\n", s.Exchange)
+	fmt.Fprintf(w, "Sector:\t%s\n", s.Sector)
+	fmt.Fprintf(w, "Price:\t%.2f %s\n", s.Price, s.Currency)
+	fmt.Fprintf(w, "Previous close:\t%.2f %s\n", s.PreviousClose, s.Currency)
+	fmt.Fprintf(w, "Change:\t%+.2f (%+.2f%%)\n", s.Change, s.ChangePercent)
+	fmt.Fprintf(w, "Last updated:\t%s\n", s.LastUpdated.Format("2006-01-02 15:04 MST"))
+	w.Flush()
 }
