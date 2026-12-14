@@ -17,6 +17,8 @@ func main() {
 
 	// start empty Portfolio
 	portfolio := domain.Portfolio{ID: 1}
+	// ? maybe write in a json to save the data,
+	// 	 or not, I don't want to spend that much time and effort in this
 
 	// start stocks
 	data, err := os.ReadFile("../../stocks.json")
@@ -31,7 +33,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("Fintual")
+	fmt.Println("A simple CLI thing built for Fintual")
 
 	for {
 		fmt.Println("\n--- Menú ---")
@@ -40,7 +42,7 @@ func main() {
 		fmt.Println("3) Search stocks")
 		fmt.Println("4) Obtain stock information")
 		fmt.Println("5) Portfolio allocation")
-		fmt.Println("6) Exit")
+		fmt.Println("6 | q) Exit")
 		fmt.Print("Choose an option: ")
 
 		switch readOption(reader) {
@@ -61,13 +63,35 @@ func main() {
 		case "2":
 			fmt.Println(portfolio)
 		case "3":
-			// search text
+			fmt.Print("Search by name or code: ")
+			query := readOption(reader)
+			if query == "" {
+				fmt.Println("Write something to search")
+				break
+			}
+
+			results := searchStocksByText(stocks, query)
+			if len(results) == 0 {
+				fmt.Printf("No stocks found for %q\n", query)
+				break
+			}
+
+			for _, s := range results {
+				fmt.Printf("%d) %s (%s) - %.2f %s\n", s.ID, s.Name, s.Code, s.Price, s.Currency)
+			}
 		case "4":
-			// ask stock id
-			// bring data
+			stockID := readStockID(reader, "Stock ID: ")
+			// search stock
+			stock, err := searchStock(stocks, stockID)
+			if err != nil {
+				fmt.Println(err)
+				break
+			}
+
+			fmt.Println(stock)
 		case "5":
 			// funtion to find portfolio allocation
-		case "6":
+		case "6", "q":
 			fmt.Println("Goodbye!")
 			return
 		default:
@@ -77,12 +101,12 @@ func main() {
 }
 
 func readOption(reader *bufio.Reader) string {
-	texto, err := reader.ReadString('\n')
+	text, err := reader.ReadString('\n')
 	if err != nil { // p. ej. Ctrl+D (EOF)
 		fmt.Println()
 		os.Exit(0)
 	}
-	return strings.TrimSpace(texto)
+	return strings.TrimSpace(text)
 }
 
 func readStockID(reader *bufio.Reader, prompt string) int {
@@ -105,4 +129,28 @@ func searchStock(stocks []domain.Stock, stockID int) (domain.Stock, error) {
 		return domain.Stock{}, fmt.Errorf("stock with ID %d not found", stockID)
 	}
 	return stocks[i], nil
+}
+
+// this is all to allow searches with accents
+var accentReplacer = strings.NewReplacer(
+	"á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n",
+)
+
+// normalize lowercases the text and removes accents
+func normalize(text string) string {
+	return accentReplacer.Replace(strings.ToLower(text))
+}
+
+// text searcher, for option 3.
+func searchStocksByText(stocks []domain.Stock, query string) []domain.Stock {
+	query = normalize(query)
+
+	var results []domain.Stock
+	for _, s := range stocks {
+		if strings.Contains(normalize(s.Name), query) ||
+			strings.Contains(normalize(s.Code), query) {
+			results = append(results, s)
+		}
+	}
+	return results
 }
